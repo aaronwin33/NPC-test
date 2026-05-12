@@ -1,0 +1,468 @@
+import { useState } from "react";
+
+const questions = [
+  {
+    id: 1,
+    text: "How many life or death experiences have you had?",
+    options: ["0", "1", "2", "3", "4+"],
+    score: (i) => (i <= 1 ? 1 : 0),
+  },
+  {
+    id: 2,
+    text: "Which of these colors do you like most?",
+    options: ["Red", "Blue", "Green", "Yellow", "Orange", "Purple"],
+    score: (i) => (i === 0 ? 2 : i === 1 ? 0.5 : 0),
+  },
+  {
+    id: 3,
+    text: "Which of these music artists do you like the most?",
+    options: ["The Beatles", "Taylor Swift", "Drake", "Celine Dion", "Mozart", "Bad Bunny"],
+    score: (i) => ([1, 2, 5].includes(i) ? 1 : 0),
+  },
+  {
+    id: 4,
+    text: "If you can choose to have only one of these, which would you choose?",
+    options: ["Wealth", "Love / Family", "Beauty"],
+    score: (i) => (i === 2 ? 3 : i === 0 ? 0.5 : 0),
+  },
+  {
+    id: 5,
+    text: "Which of these cities do you like the most?",
+    options: ["Las Vegas", "Tokyo", "Barcelona", "Miami", "Hate all the above"],
+    score: (i) => (i <= 1 ? 1 : 0),
+  },
+  {
+    id: 6,
+    text: "Flat Earth, Tartaria, Fake Moon Landing, 9/11 Cover-Up, HAARP. How many of these conspiracy theories do you believe in?",
+    options: ["0", "1", "2", "3", "4", "5"],
+    score: (i) => (i === 0 || i === 5 ? 2 : 0),
+  },
+  {
+    id: 7,
+    text: "Which of the below would you rather have?",
+    options: ["More money", "A bigger house", "A nicer car", "A better looking face"],
+    score: (i) => (i >= 2 ? 1 : 0),
+  },
+  {
+    id: 8,
+    text: "Which of the below do you think should get more rights?",
+    options: ["Women", "LGBT", "Children", "Jews"],
+    score: (i) => (i !== 2 ? 1 : 0),
+  },
+  {
+    id: 9,
+    text: "What do you think about the high costs to enroll in universities?",
+    options: ["Education should be free", "Costs should be lower but not free", "The system is just fine"],
+    score: (i) => (i === 0 ? 1 : 0),
+  },
+  {
+    id: 10,
+    text: "Which number below do you like most?",
+    options: ["1", "9", "11", "33"],
+    score: () => 0,
+  },
+  {
+    id: 11,
+    text: "You see someone drop a $20 bill. What do you do?",
+    options: ["Nothing", "Pick it up and return it to them", "Pick it up and keep it"],
+    score: (i) => (i <= 1 ? 1 : 0),
+  },
+  {
+    id: 12,
+    text: "Do you want kids one day?",
+    options: ["Yes", "Already do", "No"],
+    score: (i) => (i === 2 ? 1 : 0),
+  },
+  {
+    id: 13,
+    text: "Which of the below do you think is better?",
+    options: ["Android", "iPhone", "Who cares"],
+    score: (i) => (i === 1 ? 1 : 0),
+  },
+  {
+    id: 14,
+    text: "Which is the biggest deal breaker in a significant other?",
+    options: ["Broke", "Bad morals", "Ugly", "Stinky"],
+    score: (i) => (i === 2 ? 1 : 0),
+  },
+  {
+    id: 15,
+    text: "Which of these men do you consider to be the most righteous?",
+    options: ["Karl Marx", "JFK", "Nick Fuentes", "Trump", "None of the above"],
+    score: (i) => (i !== 1 ? 1 : 0),
+  },
+];
+
+const MAX_SCORE = questions.reduce((sum, q) => {
+  const maxQ = Math.max(...q.options.map((_, i) => q.score(i)));
+  return sum + maxQ;
+}, 0);
+
+function getVerdict(score) {
+  const pct = score / MAX_SCORE;
+  if (pct >= 0.75)
+    return {
+      label: "🤖 CERTIFIED NPC",
+      sub: "Congratulations! You are a walking, talking background character. Your opinions were pre-installed at birth. Please report to your nearest mainstream media outlet for your next software update.",
+      color: "#ff2d55",
+      badge: "NPC",
+    };
+  if (pct >= 0.5)
+    return {
+      label: "🟡 SEMI-NPC",
+      sub: "You're somewhere between a main character and a side quest nobody finishes. You occasionally think for yourself, but you still check Instagram first thing in the morning.",
+      color: "#ff9f0a",
+      badge: "SEMI",
+    };
+  if (pct >= 0.25)
+    return {
+      label: "🌀 WILDCARD",
+      sub: "You're unpredictable. Chaotic neutral energy. You'd probably argue with a vending machine and somehow win. The simulation doesn't know what to do with you.",
+      color: "#30d158",
+      badge: "WILD",
+    };
+  return {
+    label: "👁️ CERTIFIED INDIVIDUAL",
+    sub: "You are dangerously close to having an original thought. Please be careful — it's lonely out here. The NPCs are scared of you.",
+    color: "#0a84ff",
+    badge: "REAL",
+  };
+}
+
+export default function NPCQuiz() {
+  const [answers, setAnswers] = useState({});
+  const [current, setCurrent] = useState(0);
+  const [done, setDone] = useState(false);
+  const [selected, setSelected] = useState(null);
+
+  const q = questions[current];
+
+  const handleSelect = (i) => {
+    setSelected(i);
+  };
+
+  const handleNext = () => {
+    if (selected === null) return;
+    const newAnswers = { ...answers, [current]: selected };
+    setAnswers(newAnswers);
+    setSelected(null);
+    if (current < questions.length - 1) {
+      setCurrent(current + 1);
+    } else {
+      setDone(true);
+    }
+  };
+
+  const handleRestart = () => {
+    setAnswers({});
+    setCurrent(0);
+    setDone(false);
+    setSelected(null);
+  };
+
+  const totalScore = done
+    ? Object.entries(answers).reduce((sum, [qi, ai]) => sum + questions[qi].score(ai), 0)
+    : 0;
+  const verdict = done ? getVerdict(totalScore) : null;
+
+  const progress = ((current) / questions.length) * 100;
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#0d0d0d",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "24px 16px",
+      fontFamily: "'Georgia', serif",
+      position: "relative",
+      overflow: "hidden",
+    }}>
+      {/* Scanline overlay */}
+      <div style={{
+        position: "fixed",
+        inset: 0,
+        backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.05) 2px, rgba(0,0,0,0.05) 4px)",
+        pointerEvents: "none",
+        zIndex: 10,
+      }} />
+
+      {/* Ambient glow */}
+      <div style={{
+        position: "fixed",
+        top: "20%",
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "600px",
+        height: "600px",
+        borderRadius: "50%",
+        background: "radial-gradient(circle, rgba(255,45,85,0.06) 0%, transparent 70%)",
+        pointerEvents: "none",
+      }} />
+
+      <div style={{
+        width: "100%",
+        maxWidth: "560px",
+        position: "relative",
+        zIndex: 1,
+      }}>
+
+        {/* Header */}
+        <div style={{ textAlign: "center", marginBottom: "32px" }}>
+          <div style={{
+            display: "inline-block",
+            fontSize: "11px",
+            letterSpacing: "4px",
+            color: "#ff2d55",
+            textTransform: "uppercase",
+            marginBottom: "10px",
+            fontFamily: "'Courier New', monospace",
+          }}>
+            ◈ Official Assessment ◈
+          </div>
+          <h1 style={{
+            fontSize: "clamp(28px, 6vw, 40px)",
+            fontWeight: "900",
+            color: "#f5f5f5",
+            margin: 0,
+            letterSpacing: "-1px",
+            lineHeight: 1.1,
+          }}>
+            Are You an NPC?
+          </h1>
+          <p style={{
+            color: "#555",
+            marginTop: "8px",
+            fontSize: "13px",
+            fontFamily: "'Courier New', monospace",
+          }}>
+            The quiz that peer-reviews your existence
+          </p>
+        </div>
+
+        {!done ? (
+          <div>
+            {/* Progress bar */}
+            <div style={{ marginBottom: "24px" }}>
+              <div style={{
+                display: "flex",
+                justifyContent: "space-between",
+                marginBottom: "6px",
+                fontSize: "11px",
+                color: "#444",
+                fontFamily: "'Courier New', monospace",
+              }}>
+                <span>QUESTION {current + 1} OF {questions.length}</span>
+                <span>{Math.round(progress)}%</span>
+              </div>
+              <div style={{
+                height: "2px",
+                background: "#1a1a1a",
+                borderRadius: "1px",
+                overflow: "hidden",
+              }}>
+                <div style={{
+                  height: "100%",
+                  width: `${progress}%`,
+                  background: "#ff2d55",
+                  transition: "width 0.4s ease",
+                }} />
+              </div>
+            </div>
+
+            {/* Question card */}
+            <div style={{
+              background: "#111",
+              border: "1px solid #1f1f1f",
+              borderRadius: "12px",
+              padding: "28px 24px",
+            }}>
+              <p style={{
+                color: "#e8e8e8",
+                fontSize: "17px",
+                lineHeight: "1.55",
+                marginBottom: "24px",
+                fontWeight: "500",
+              }}>
+                {q.text}
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                {q.options.map((opt, i) => {
+                  const letter = String.fromCharCode(65 + i);
+                  const isSelected = selected === i;
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => handleSelect(i)}
+                      style={{
+                        background: isSelected ? "rgba(255,45,85,0.1)" : "transparent",
+                        border: isSelected ? "1px solid #ff2d55" : "1px solid #222",
+                        borderRadius: "8px",
+                        padding: "12px 16px",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "12px",
+                        textAlign: "left",
+                        transition: "all 0.15s ease",
+                        color: isSelected ? "#ff2d55" : "#888",
+                      }}
+                    >
+                      <span style={{
+                        fontFamily: "'Courier New', monospace",
+                        fontSize: "11px",
+                        fontWeight: "700",
+                        color: isSelected ? "#ff2d55" : "#333",
+                        minWidth: "18px",
+                      }}>
+                        {letter}
+                      </span>
+                      <span style={{ fontSize: "14px", color: isSelected ? "#f0f0f0" : "#999" }}>
+                        {opt}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={handleNext}
+                disabled={selected === null}
+                style={{
+                  marginTop: "20px",
+                  width: "100%",
+                  padding: "14px",
+                  background: selected !== null ? "#ff2d55" : "#1a1a1a",
+                  color: selected !== null ? "#fff" : "#333",
+                  border: "none",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontWeight: "700",
+                  letterSpacing: "2px",
+                  textTransform: "uppercase",
+                  cursor: selected !== null ? "pointer" : "not-allowed",
+                  transition: "all 0.2s ease",
+                  fontFamily: "'Courier New', monospace",
+                }}
+              >
+                {current === questions.length - 1 ? "Submit →" : "Next →"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            {/* Result card */}
+            <div style={{
+              background: "#111",
+              border: `1px solid ${verdict.color}33`,
+              borderRadius: "12px",
+              padding: "36px 28px",
+              textAlign: "center",
+              position: "relative",
+              overflow: "hidden",
+            }}>
+              {/* Glow behind badge */}
+              <div style={{
+                position: "absolute",
+                top: "-30px",
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: "200px",
+                height: "200px",
+                borderRadius: "50%",
+                background: `radial-gradient(circle, ${verdict.color}18 0%, transparent 70%)`,
+                pointerEvents: "none",
+              }} />
+
+              <div style={{
+                display: "inline-block",
+                background: `${verdict.color}15`,
+                border: `1px solid ${verdict.color}`,
+                borderRadius: "6px",
+                padding: "6px 16px",
+                fontSize: "10px",
+                letterSpacing: "4px",
+                color: verdict.color,
+                fontFamily: "'Courier New', monospace",
+                marginBottom: "20px",
+              }}>
+                RESULT
+              </div>
+
+              <h2 style={{
+                fontSize: "clamp(22px, 5vw, 30px)",
+                fontWeight: "900",
+                color: verdict.color,
+                margin: "0 0 16px",
+                letterSpacing: "-0.5px",
+              }}>
+                {verdict.label}
+              </h2>
+
+              <p style={{
+                color: "#888",
+                fontSize: "14px",
+                lineHeight: "1.7",
+                maxWidth: "400px",
+                margin: "0 auto 28px",
+              }}>
+                {verdict.sub}
+              </p>
+
+              <div style={{
+                display: "inline-block",
+                background: `${verdict.color}10`,
+                border: `1px solid ${verdict.color}33`,
+                borderRadius: "40px",
+                padding: "10px 24px",
+                fontFamily: "'Courier New', monospace",
+                fontSize: "11px",
+                color: "#555",
+                marginBottom: "28px",
+              }}>
+                CLASSIFICATION: <span style={{ color: verdict.color }}>{verdict.badge}</span>
+              </div>
+
+              <br />
+
+              <button
+                onClick={handleRestart}
+                style={{
+                  background: "transparent",
+                  border: "1px solid #2a2a2a",
+                  borderRadius: "8px",
+                  padding: "12px 28px",
+                  color: "#555",
+                  fontSize: "12px",
+                  letterSpacing: "2px",
+                  textTransform: "uppercase",
+                  cursor: "pointer",
+                  fontFamily: "'Courier New', monospace",
+                  transition: "all 0.2s ease",
+                }}
+                onMouseEnter={e => { e.target.style.borderColor = "#444"; e.target.style.color = "#aaa"; }}
+                onMouseLeave={e => { e.target.style.borderColor = "#2a2a2a"; e.target.style.color = "#555"; }}
+              >
+                Retake Quiz
+              </button>
+            </div>
+
+            <p style={{
+              textAlign: "center",
+              marginTop: "16px",
+              fontSize: "11px",
+              color: "#2a2a2a",
+              fontFamily: "'Courier New', monospace",
+            }}>
+              results are 100% scientifically meaningless
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
